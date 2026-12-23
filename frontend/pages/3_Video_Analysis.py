@@ -40,6 +40,8 @@ if uploaded_video is None:
     <div style="color:#8888bb;">Upload a video file to begin analysis</div></div>""", unsafe_allow_html=True)
     st.stop()
 
+st.video(uploaded_video.getvalue())
+
 col_s1, col_s2 = st.columns(2)
 with col_s1:
     sample_n = st.slider("Sample every N frames", 1, 30, 5)
@@ -49,8 +51,12 @@ with col_s2:
 if not st.button("🚀 Analyze Video", use_container_width=True):
     st.stop()
 
-video_bytes = uploaded_video.read()
-suffix = os.path.splitext(uploaded_video.name)[1]
+video_bytes = uploaded_video.getvalue()
+if not video_bytes:
+    st.error("The uploaded video is empty. Please choose a valid video file.")
+    st.stop()
+
+suffix = os.path.splitext(uploaded_video.name)[1] or ".mp4"
 with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
     tmp.write(video_bytes)
     tmp_path = tmp.name
