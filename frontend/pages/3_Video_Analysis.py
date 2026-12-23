@@ -10,7 +10,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 import streamlit as st
 import tempfile
 import json
-import pandas as pd
+import csv
+import html
+import io
 
 from frontend.components.sidebar import apply_global_styles, render_sidebar
 from frontend.components.palette_chart import (
@@ -102,19 +104,53 @@ st.divider()
 st.markdown("### 📊 Frame-by-Frame Report")
 if result["frame_results"]:
     rows = []
+    columns = ["Frame", "Timestamp (s)"]
     for fr in result["frame_results"]:
         row = {"Frame": fr["frame_index"], "Timestamp (s)": fr["timestamp_sec"]}
         for color, count in fr["detections"].items():
-            row[color.capitalize()] = count
+            column = color.capitalize()
+            row[column] = count
+            if column not in columns:
+                columns.append(column)
         if fr.get("dominant"):
             row["Top Color"] = fr["dominant"][0].get("color_name", "—")
+            if "Top Color" not in columns:
+                columns.append("Top Color")
         rows.append(row)
-    df = pd.DataFrame(rows).fillna(0)
-    st.dataframe(df, use_container_width=True, height=350)
+
+    table_rows = "".join(
+        "<tr>" + "".join(
+            f"<td>{html.escape(str(row.get(column, 0)))}</td>"
+            for column in columns
+        ) + "</tr>"
+        for row in rows
+    )
+    table_header = "".join(
+        f"<th>{html.escape(column)}</th>" for column in columns
+    )
+    st.markdown(
+        f"""
+        <div style="overflow:auto;max-height:350px;">
+            <table style="width:100%;border-collapse:collapse;">
+                <thead><tr>{table_header}</tr></thead>
+                <tbody>{table_rows}</tbody>
+            </table>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    csv_buffer = io.StringIO()
+    writer = csv.DictWriter(csv_buffer, fieldnames=columns)
+    writer.writeheader()
+    writer.writerows(
+        {column: row.get(column, 0) for column in columns}
+        for row in rows
+    )
 
     col_dl1, col_dl2 = st.columns(2)
     with col_dl1:
-        st.download_button("⬇️ Download CSV", df.to_csv(index=False).encode(),
+        st.download_button("⬇️ Download CSV", csv_buffer.getvalue().encode(),
                           "color_report.csv", "text/csv", use_container_width=True)
     with col_dl2:
         st.download_button("⬇️ Download JSON", json.dumps(result, indent=2, default=str).encode(),
