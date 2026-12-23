@@ -11,27 +11,24 @@ A production-grade, enterprise-level AI Color Detection and Object Tracking Plat
 
 ## 🚀 Quick Start
 
-### 1. Install Dependencies
+### Recommended: Docker (no manual Python dependency setup)
+```bash
+docker-compose up --build
+```
+The image build installs the project dependencies automatically. Open → http://localhost:8501
+
+### Run locally with Python
 ```bash
 pip install -r requirements.txt
-```
-
-### 2. Run Streamlit Frontend (recommended)
-```bash
 streamlit run frontend/app.py
 ```
 Open → http://localhost:8501
 
-### 3. Run FastAPI Backend (optional, for API access)
+### Run FastAPI Backend (optional, for API access)
 ```bash
 python -m uvicorn backend.main:app --reload --port 8000
 ```
 API Docs → http://localhost:8000/docs
-
-### 4. Run with Docker
-```bash
-docker-compose up --build
-```
 
 ---
 

@@ -38,15 +38,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Primary colors only — avoids noise from neutral/skin-tone matches
-PRIMARY_COLORS = ["red", "orange", "yellow", "green", "blue", "purple", "pink", "cyan"]
-ALL_COLORS = [
-    "red", "orange", "yellow", "lime", "green", "teal", "cyan",
-    "sky blue", "blue", "navy", "purple", "magenta", "pink",
-    "brown", "maroon", "olive", "gold", "turquoise",
-    "gray", "white", "black",
-]
-
 # ── WebRTC-based detection ────────────────────────────────────────────────────
 try:
     from streamlit_webrtc import webrtc_streamer, VideoProcessorBase, RTCConfiguration
@@ -119,12 +110,6 @@ try:
     col_cfg, col_stream = st.columns([1, 2])
     with col_cfg:
         st.markdown("#### ⚙️ Detection Settings")
-        target_sel = st.multiselect(
-            "Colors to track",
-            options=ALL_COLORS,
-            default=["red", "blue", "green"],
-            key="wc_colors",
-        )
         show_bbox_cb = st.checkbox("Show bounding boxes", value=True, key="wc_bbox")
         show_trail_cb = st.checkbox("Show movement trail", value=False, key="wc_trail")
         enhance_cb = st.checkbox("Boost color saturation", value=False, key="wc_enhance",
@@ -145,7 +130,7 @@ try:
 
         if ctx.video_processor:
             with ctx.video_processor._lock:
-                ctx.video_processor.target_colors = target_sel or None
+                ctx.video_processor.target_colors = None
                 ctx.video_processor.show_bboxes = show_bbox_cb
                 ctx.video_processor.show_trail = show_trail_cb
                 ctx.video_processor.enhance_colors = enhance_cb
@@ -157,7 +142,7 @@ try:
                         <b>🟢 Stream Active</b>
                     </div>
                     <div style="color:#aaaacc;font-size:0.82rem;">
-                        Tracking {len(target_sel)} color(s)<br>
+                        Tracking all colors<br>
                         Trail: {'ON' if show_trail_cb else 'OFF'}<br>
                         Boxes: {'ON' if show_bbox_cb else 'OFF'}
                     </div>
@@ -172,16 +157,13 @@ try:
     with col_a:
         st.info("🎯 **Step 1** — Allow camera access in your browser")
     with col_b:
-        st.info("🎨 **Step 2** — Select target colors in the settings panel")
+        st.info("🎨 **Step 2** — All supported colors are detected automatically")
     with col_c:
         st.info("⚡ **Step 3** — Watch real-time color detection and tracking!")
 
 except ImportError:
     # Fallback: OpenCV local webcam (for environments without streamlit-webrtc)
-    st.warning(
-        "⚠️ **streamlit-webrtc** is not installed. Using local OpenCV webcam instead.\n\n"
-        "Install it: `pip install streamlit-webrtc av`"
-    )
+    st.info("Using the local OpenCV webcam. Browser-based live streaming is unavailable in this build.")
 
     from cv_pipeline.color_detector import detect_colors, draw_detections
 
@@ -194,11 +176,7 @@ except ImportError:
         frame_placeholder = st.empty()
 
     with col_right:
-        target_sel = st.multiselect(
-            "Colors to detect",
-            options=ALL_COLORS,
-            default=["red", "blue", "green"],
-        )
+        st.info("All supported colors are detected automatically.")
 
     if run_btn:
         cap = cv2.VideoCapture(0)
@@ -211,7 +189,7 @@ except ImportError:
                     break
                 frame = cv2.resize(frame, (640, 480))
                 processed = cv2.GaussianBlur(frame, (5, 5), 0)
-                detections = detect_colors(processed, target_colors=target_sel or None)
+                detections = detect_colors(processed)
                 annotated = draw_detections(frame, detections)
                 annotated_rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
                 frame_placeholder.image(annotated_rgb, use_container_width=True)
