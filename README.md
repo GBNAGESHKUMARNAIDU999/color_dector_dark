@@ -82,12 +82,14 @@ color detector ml/
 - Multi-color simultaneous detection and tracking
 - Centroid-based object tracking with movement trails
 - FPS counter and live confidence display
+- Requires browser camera permission and HTTPS (localhost works without HTTPS); choose target colors in the sidebar
 
 ### 🎬 Video Analysis
 - Frame-by-frame color detection timeline
 - Scene-level dominant color aggregation
 - Plotly interactive timeline chart
 - Downloadable CSV and JSON reports
+- Upload MP4, AVI, MOV, MKV, or WebM files and choose the frame sampling interval
 
 ### 🤖 Advanced AI Features
 - **Fashion Color Matcher** — warm/cool/neutral tone detection + outfit palettes

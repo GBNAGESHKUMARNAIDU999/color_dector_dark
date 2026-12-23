@@ -3,6 +3,7 @@ Video analysis service — processes uploaded videos frame-by-frame.
 """
 
 import time
+import math
 import cv2
 import numpy as np
 from typing import Dict, List, Optional
@@ -31,51 +32,63 @@ def analyze_video(
     Returns:
         Full video analysis dict.
     """
+    if sample_every_n_frames < 1:
+        raise ValueError("sample_every_n_frames must be at least 1")
+    if k_clusters < 1:
+        raise ValueError("k_clusters must be at least 1")
+
     t_start = time.perf_counter()
     cap = cv2.VideoCapture(video_path)
 
     if not cap.isOpened():
+        cap.release()
         raise ValueError(f"Cannot open video: {video_path}")
 
-    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    fps = float(cap.get(cv2.CAP_PROP_FPS))
+    if not math.isfinite(fps) or fps <= 0:
+        fps = 25.0
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    duration_sec = round(total_frames / fps, 2)
 
     frame_results = []
     all_dominant_colors: List[Dict] = []
     frame_idx = 0
     processed_count = 0
 
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
+    try:
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                break
 
-        if frame_idx % sample_every_n_frames == 0:
-            frame = preprocess_frame(frame)
-            timestamp_sec = round(frame_idx / fps, 3)
+            if frame_idx % sample_every_n_frames == 0:
+                frame = preprocess_frame(frame)
+                timestamp_sec = round(frame_idx / fps, 3)
 
-            # Color detections
-            detections = detect_colors(frame, target_colors=target_colors)
-            detection_summary = {
-                name: len(dets) for name, dets in detections.items()
-            }
+                detections = detect_colors(frame, target_colors=target_colors)
+                detection_summary = {
+                    name: len(dets) for name, dets in detections.items()
+                }
 
-            # Dominant colors
-            dominant = extract_dominant_colors(frame, k=k_clusters)
-            all_dominant_colors.extend(dominant)
+                dominant = extract_dominant_colors(frame, k=k_clusters)
+                all_dominant_colors.extend(dominant)
 
-            frame_results.append({
-                "frame_index":    frame_idx,
-                "timestamp_sec":  timestamp_sec,
-                "detections":     detection_summary,
-                "dominant":       dominant[:3],   # top 3 per frame
-            })
-            processed_count += 1
+                frame_results.append({
+                    "frame_index":    frame_idx,
+                    "timestamp_sec":  timestamp_sec,
+                    "detections":     detection_summary,
+                    "dominant":       dominant[:3],
+                })
+                processed_count += 1
 
-        frame_idx += 1
+            frame_idx += 1
+    finally:
+        cap.release()
 
-    cap.release()
+    if frame_idx == 0:
+        raise ValueError("No frames could be decoded from the video.")
+    if total_frames <= 0:
+        total_frames = frame_idx
+    duration_sec = round(total_frames / fps, 2)
 
     # Aggregate dominant colors across all frames
     scene_colors = _aggregate_dominant_colors(all_dominant_colors, top_n=k_clusters)
